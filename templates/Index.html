@@ -1,15 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MovieGenie - Home</title>
+<meta charset="UTF-8">
+<title>MovieGenie - Akinator</title>
+
+<style>
+/* Body and general layout */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #1a001a, #4b0082);
+    color: gold;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+}
+
+/* Title */
+h1 {
+    font-size: 3em;
+    margin-top: 20px;
+    text-shadow: 3px 3px 8px purple;
+}
+
+/* Genie floating animation */
+#genie {
+    width: 220px;
+    margin-top: 20px;
+    animation: float 2s infinite alternate;
+}
+
+@keyframes float {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-15px); }
+}
+
+/* Game and result container */
+#game-box, #result-box {
+    margin: 30px auto;
+    padding: 30px;
+    width: 70%;
+    background: rgba(75,0,130,0.85);
+    border-radius: 25px;
+    border: 3px solid gold;
+    box-shadow: 0 0 25px purple;
+}
+
+/* Buttons styling */
+button {
+    background: gold;
+    color: black;
+    padding: 15px 35px;
+    margin: 15px;
+    font-size: 18px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: orange;
+    transform: scale(1.1);
+    box-shadow: 0 0 15px gold;
+}
+
+/* Poster styling */
+#poster {
+    width: 350px;
+    margin-top: 25px;
+    border-radius: 15px;
+    box-shadow: 0 0 20px gold;
+    display: none;
+}
+
+/* Movie list */
+#movie-list {
+    text-align: left;
+    display: inline-block;
+    margin-top: 20px;
+}
+
+#movie-list li {
+    margin: 5px 0;
+    font-size: 18px;
+}
+
+/* Magic sparkle effect on result */
+#result-box h1 {
+    font-size: 2.5em;
+    text-shadow: 2px 2px 10px gold, 0 0 20px purple;
+    animation: glow 1.5s infinite alternate;
+}
+
+@keyframes glow {
+    from { text-shadow: 2px 2px 10px gold, 0 0 20px purple; }
+    to { text-shadow: 2px 2px 20px gold, 0 0 40px purple; }
+}
+</style>
 </head>
 <body>
-    <div class="main-container">
-        <h1>Welcome to MovieGenie 🧞‍♂️</h1>
-        <p>Think of a movie from our list of 20 — the Genie will try to guess it!</p>
-        <a href="/question" class="start-btn">Start Game</a>
-    </div>
+
+<h1>🧞 MovieGenie Akinator</h1>
+
+<!-- FIXED FLASK STATIC PATH -->
+<img id="genie" src="{{ url_for('static', filename='images/genie.jpg') }}" alt="Genie">
+
+<div id="game-box">
+    <h2 id="question">Pick a movie from the list below in your mind:</h2>
+
+    <ul id="movie-list">
+        <li>Aladdin</li>
+        <li>Avatar</li>
+        <li>Titanic</li>
+        <li>The Dark Knight</li>
+        <li>Spider-Man</li>
+        <li>Inception</li>
+        <li>Frozen</li>
+        <li>Moana</li>
+        <li>Toy Story</li>
+        <li>The Matrix</li>
+    </ul>
+
+    <button onclick="answer(1)">Yes</button>
+    <button onclick="answer(0)">No</button>
+</div>
+
+<div id="result-box" style="display:none;">
+    <h2>🎯 I think your movie is:</h2>
+    <h1 id="result"></h1>
+
+    <!-- POSTER: FIXED FLASK STATIC PATH -->
+    <img id="poster" src="" alt="Movie Poster">
+</div>
+
+<script>
+// Movies with unique questions for each
+const movies = [
+    { name: "Aladdin", poster:"aladdin.jpg", q:[1,0,0,1,1,0,1,0,0,0] },
+    { name: "Avatar", poster:"avatar.jpg", q:[1,1,0,0,1,0,0,0,1,1] },
+    { name: "Titanic", poster:"titanic.jpg", q:[1,0,1,0,0,1,0,0,0,0] },
+    { name: "The Dark Knight", poster:"darkknight.jpg", q:[1,0,0,0,1,1,0,0,0,1] },
+    { name: "Spider-Man", poster:"spiderman.jpg", q:[1,0,0,0,1,0,0,0,0,1] },
+    { name: "Inception", poster:"inception.jpg", q:[1,1,0,0,1,0,0,0,1,1] },
+    { name: "Frozen", poster:"frozen.jpg", q:[0,0,0,1,0,1,1,1,0,0] },
+    { name: "Moana", poster:"moana.jpg", q:[0,0,0,1,1,1,1,1,0,0] },
+    { name: "Toy Story", poster:"toystory.jpg", q:[0,0,0,1,1,0,0,1,0,0] },
+    { name: "The Matrix", poster:"matrix.jpg", q:[1,1,0,0,1,0,0,0,1,1] }
+];
+
+// Yes/No questions
+const questions = [
+    "Is it live-action?",
+    "Does it take place in the future?",
+    "Is it a love story?",
+    "Is it animated?",
+    "Does it have a hero?",
+    "Is it emotional?",
+    "Does it include magic?",
+    "Is it family-friendly?",
+    "Is it based on another world?",
+    "Does it have action scenes?"
+];
+
+let index = 0;
+let answers = [];
+
+// Generate proper Flask static base path
+const STATIC_BASE = "{{ url_for('static', filename='images/') }}";
+
+function answer(val){
+    answers.push(val);
+    if(index < questions.length){
+        document.getElementById("question").innerText = questions[index];
+        index++;
+    } else {
+        guessMovie();
+    }
+}
+
+function guessMovie(){
+    let bestMatch = null;
+    let highestScore = -1;
+
+    movies.forEach(m=>{
+        let score = 0;
+        for(let i=0; i<answers.length; i++){
+            if(answers[i] === m.q[i]) score++;
+        }
+        if(score > highestScore){
+            highestScore = score;
+            bestMatch = m;
+        }
+    });
+
+    document.getElementById("game-box").style.display = "none";
+    document.getElementById("result-box").style.display = "block";
+    document.getElementById("result").innerText = bestMatch.name;
+
+    const poster = document.getElementById("poster");
+    poster.src = STATIC_BASE + bestMatch.poster;
+    poster.style.display = "block";
+}
+</script>
+
 </body>
 </html>
+
